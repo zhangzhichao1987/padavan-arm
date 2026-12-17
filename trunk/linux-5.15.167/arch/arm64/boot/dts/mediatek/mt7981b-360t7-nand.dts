@@ -2,6 +2,7 @@
 /*
  * 360 T7 (MT7981B + MT7976CN, 128M SPI-NAND, 108M ubi layout)
  * Padavan-ARM port, structured like upstream mt7981b-cmcc-rax3000m
+ * FIXED: add MT7531 switch (missing in original -> no wired ports)
  */
 /dts-v1/;
 #include <dt-bindings/gpio/gpio.h>
@@ -13,7 +14,7 @@
 	compatible = "360,t7-nand-ubootmod", "mediatek,mt7981";
 
 	aliases {
-		label-mac-device = &gmac1;
+		label-mac-device = &gmac0;
 		led-boot = &red_led;
 		led-failsafe = &red_led;
 		led-running = &green_led;
@@ -76,24 +77,57 @@
 			pause;
 		};
 	};
+};
 
-	gmac1: mac@1 {
-		compatible = "mediatek,eth-mac";
-		reg = <1>;
-		phy-mode = "2500base-x";
-		nvmem-cells = <&macaddr_factory_24 0>;
-		nvmem-cell-names = "mac-address";
-
-		fixed-link {
-			speed = <2500>;
-			full-duplex;
-			pause;
-		};
+&mdio_bus {
+	switch: switch@1f {
+		compatible = "mediatek,mt7531";
+		reg = <31>;
+		reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
+		interrupt-controller;
+		#interrupt-cells = <1>;
+		interrupt-parent = <&pio>;
+		interrupts = <38 IRQ_TYPE_LEVEL_HIGH>;
 	};
+};
 
-	mdio: mdio-bus {
+&switch {
+	ports {
 		#address-cells = <1>;
 		#size-cells = <0>;
+
+		port@0 {
+			reg = <0>;
+			label = "wan";
+		};
+
+		port@1 {
+			reg = <1>;
+			label = "lan1";
+		};
+
+		port@2 {
+			reg = <2>;
+			label = "lan2";
+		};
+
+		port@3 {
+			reg = <3>;
+			label = "lan3";
+		};
+
+		port@6 {
+			reg = <6>;
+			label = "cpu";
+			ethernet = <&gmac0>;
+			phy-mode = "2500base-x";
+
+			fixed-link {
+				speed = <2500>;
+				full-duplex;
+				pause;
+			};
+		};
 	};
 };
 
