@@ -1179,6 +1179,12 @@ handle_notifications(void)
 			restart_vlmcsd();
 		}
 #endif
+#if defined(APP_VNT)
+		else if (strcmp(entry->d_name, RCN_RESTART_VNTCLI) == 0)
+		{
+			restart_vnt();
+		}
+#endif
 #if defined(APP_DNSFORWARDER)
 		else if (strcmp(entry->d_name, RCN_RESTART_DNSFORWARDER) == 0)
 		{

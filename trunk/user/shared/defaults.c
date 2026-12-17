@@ -542,6 +542,38 @@ struct nvram_pair router_defaults[] = {
 	{ "vlmcsd_enable", "0" },
 #endif
 
+#if defined(APP_VNT)
+	/*vntcli*/
+	{ "vntcli_enable", "0" },
+	{ "vntcli_token", "" },
+	{ "vntcli_ip", "" },
+	{ "vntcli_localadd", "" },
+	{ "vntcli_serip", "" },
+	{ "vntcli_model", "0" },
+	{ "vntcli_key", "" },
+	{ "vntcli_log", "0" },
+	{ "vntcli_proxy", "0" },
+	{ "vntcli_first", "0" },
+	{ "vntcli_wg", "0" },
+	{ "vntcli_finger", "0" },
+	{ "vntcli_serverw", "0" },
+	{ "vntcli_desname", "" },
+	{ "vntcli_id", "" },
+	{ "vntcli_tunname", "" },
+	{ "vntcli_mtu", "" },
+	{ "vntcli_dns", "" },
+	{ "vntcli_stun", "" },
+	{ "vntcli_port", "" },
+	{ "vntcli_punch", "0" },
+	{ "vntcli_comp", "0" },
+	{ "vntcli_relay", "0" },
+	{ "vntcli_bin", "" },
+	{ "vntcli_wan", "" },
+	{ "vntcli_disable_relay", "0" },
+	{ "vntcli_routenum_x", "0" },
+	{ "vntcli_mappnum_x", "0" },
+#endif
+
 #if defined(APP_DNSFORWARDER)
 	/* dns-forwarder */
 	{ "dns_forwarder_enable", "0" },

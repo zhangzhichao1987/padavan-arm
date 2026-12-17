@@ -119,6 +119,19 @@
 			{0,0,0,0}
 		};
 
+struct variable variables_VNTCLI_VNTCLImapp[] = {
+	{"vntcli_mappnet_x", "24", NULL, FALSE},
+	{"vntcli_mappport_x", "24", NULL, FALSE},
+	{"vntcli_mappip_x", "24", NULL, FALSE},
+	{"vntcli_mapeerport_x", "24", NULL, FALSE},
+	{0,0,0,0}
+};
+struct variable variables_VNTCLI_VNTCLIroute[] = {
+	{"vntcli_name_x", "24", NULL, FALSE},
+	{"vntcli_route_x", "24", NULL, FALSE},
+	{"vntcli_ip_x", "24", NULL, FALSE},
+	{0,0,0,0}
+};
 	struct variable variables_General[] = {
 			{"nvram_manual", "", NULL, FALSE},
 			{"rstats_stored", "", NULL, FALSE},
@@ -132,6 +145,39 @@
 #endif
 #if defined (APP_VLMCSD)
 			{"vlmcsd_enable", "", NULL, EVM_RESTART_VLMCSD},
+#endif
+#if defined (APP_VNT)
+			{"vntcli_enable", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_token", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_ip", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_localadd", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_serip", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_model", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_key", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_log", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_proxy", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_first", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_wg", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_finger", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_serverw", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_desname", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_id", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_tunname", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_mtu", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_dns", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_stun", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_port", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_punch", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_comp", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_relay", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_wan", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_bin", "", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_disable_relay", "", NULL, EVM_RESTART_VNTCLI},
+			{"scripts.vnt.conf", "File", NULL, EVM_RESTART_VNTCLI},
+			{"vntcli_routenum_x", "", NULL, EVM_RESTART_VNTCLI},
+			{"VNTCLIroute", "Group", ARGV((char*)variables_VNTCLI_VNTCLIroute, "8", "55", "vntcli_routenum_x"), EVM_RESTART_VNTCLI},
+			{"vntcli_mappnum_x", "", NULL, EVM_RESTART_VNTCLI},
+			{"VNTCLImapp", "Group", ARGV((char*)variables_VNTCLI_VNTCLImapp, "8", "55", "vntcli_mappnum_x"), EVM_RESTART_VNTCLI},
 #endif
 			{"http_username", "", NULL, EVM_RESTART_CROND|EVM_BLOCK_UNSAFE},
 			{"http_passwd", "", NULL, EVM_BLOCK_UNSAFE},
@@ -1048,6 +1094,9 @@
 #endif
 #if defined(APP_VLMCSD)
 		{EVM_RESTART_VLMCSD,	EVT_RESTART_VLMCSD,		RCN_RESTART_VLMCSD,	0},
+#endif
+#if defined(APP_VNT)
+		{EVM_RESTART_VNTCLI,	EVT_RESTART_VNTCLI,	RCN_RESTART_VNTCLI,	0},
 #endif
 #if defined(APP_DNSFORWARDER)
 		{EVM_RESTART_DNSFORWARDER,	EVT_RESTART_DNSFORWARDER,	RCN_RESTART_DNSFORWARDER, 0},

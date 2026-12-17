@@ -4168,6 +4168,11 @@ static int vnt_status_hook(int eid, webs_t wp, int argc, char **argv)
 	return 0;
 }
 
+static int vntcli_status_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	websWrite(wp, "function vntcli_status() { return %d;}\n", pids("vnt-cli"));
+	return 0;
+}
 static int vnt_log_hook(int eid, webs_t wp, int argc, char **argv)
 {
 	webs_dump_file_escaped(wp, "/tmp/vnt-cli.log", 1);
@@ -4276,6 +4281,7 @@ struct ej_handler ej_handlers[] =
 	{ "vnt_config", vnt_config_hook},
 	{ "vnt_action", vnt_action_hook},
 	{ "vnt_status", vnt_status_hook},
+	{ "vntcli_status", vntcli_status_hook},
 	{ "vnt_log", vnt_log_hook},
 	{ "vnt_info", vnt_info_hook},
 #endif
