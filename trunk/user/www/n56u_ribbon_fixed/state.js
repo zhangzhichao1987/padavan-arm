@@ -377,8 +377,8 @@ function show_banner(L3){
 	show_top_status();
 }
 
-var tabtitle = new Array(17);
-var tablink = new Array(17);
+var tabtitle = new Array(20);
+var tablink = new Array(20);
 tabtitle[0] = new Array("", "<#menu5_1_1#>", "<#menu5_1_2#>", "<#menu5_1_3#>", "<#menu5_1_4#>", "<#menu5_1_5#>", "<#menu5_1_6#>");
 tabtitle[1] = new Array("", "<#menu5_1_1#>", "<#menu5_1_2#>", "<#menu5_1_3#>", "<#menu5_1_4#>", "<#menu5_1_5#>", "<#menu5_1_6#>");
 tabtitle[2] = new Array("", "<#menu5_2_1#>", "<#menu5_2_2#>", "<#menu5_2_3#>", "<#menu5_2_4#>", "<#menu5_2_5#>", "<#menu5_2_6#>");
@@ -406,6 +406,12 @@ if (found_app_vnt()){
 }
 if (found_app_socat()){
 	tabtitle[15] = new Array("", "socat 转发", "socat 日志");
+}
+if (found_app_passwall()){
+	tabtitle[16] = new Array("", "PassWall", "PassWall 日志");
+}
+if (found_app_aliddns()){
+	tabtitle[17] = new Array("", "阿里云DDNS", "阿里云DDNS 日志");
 }
 
 //Level 3 Tab title
@@ -444,6 +450,14 @@ if (found_app_socat()){
 	socat_array = new Array("","SOCAT.asp","SOCAT_log.asp");
 	tablink[15] = (socat_array);
 }
+if (found_app_passwall()){
+	passwall_array = new Array("","PASSWALL.asp","PASSWALL_log.asp");
+	tablink[16] = (passwall_array);
+}
+if (found_app_aliddns()){
+	aliddns_array = new Array("","ALIDDNS.asp","ALIDDNS_log.asp");
+	tablink[17] = (aliddns_array);
+}
 
 //Level 2 Menu
 menuL2_title = new Array(17)
@@ -472,6 +486,14 @@ if (found_app_socat()){
 	menuL2_title.push("socat");
 } else menuL2_title.push("");
 
+if (found_app_passwall()){
+	menuL2_title.push("PassWall");
+} else menuL2_title.push("");
+
+if (found_app_aliddns()){
+	menuL2_title.push("阿里云DDNS");
+} else menuL2_title.push("");
+
 
 menuL2_link  = new Array("", tablink[0][1], tablink[1][1], tablink[2][1], tablink[3][1], tablink[4][1], tablink[5][1], tablink[6][1], tablink[7][1], support_2g_radio() ? tablink[8][1] : "Main_EStatus_Content.asp", tablink[9][1]);
 if (found_app_scutclient()){
@@ -496,6 +518,14 @@ if (found_app_vnt()){
 
 if (found_app_socat()){
 	menuL2_link.push(socat_array[1]);
+} else menuL2_link.push("");
+
+if (found_app_passwall()){
+	menuL2_link.push(passwall_array[1]);
+} else menuL2_link.push("");
+
+if (found_app_aliddns()){
+	menuL2_link.push(aliddns_array[1]);
 } else menuL2_link.push("");
 
 //Level 1 Menu in Gateway, Router mode
