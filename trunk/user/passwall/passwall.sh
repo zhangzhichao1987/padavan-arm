@@ -230,10 +230,17 @@ start_pw() {
 
 		local extra=""
 		if [ "$mode" = "chnroute" ]; then
-			if [ -f /etc/storage/chnroute/chnroute.txt ]; then
-				extra="-B /etc/storage/chnroute/chnroute.txt"
+			local chnfile=/etc/storage/chinadns/chnroute.txt
+			# 首次使用时从固件内置的 /etc_ro/chnroute.bz2 解压
+			if [ ! -f "$chnfile" ] && [ -f /etc_ro/chnroute.bz2 ]; then
+				mkdir -p /etc/storage/chinadns
+				tar xjf /etc_ro/chnroute.bz2 -C /etc/storage/chinadns 2>/dev/null \
+					&& log "chnroute extracted from /etc_ro/chnroute.bz2"
+			fi
+			if [ -f "$chnfile" ]; then
+				extra="-B $chnfile"
 			else
-				log "WARN: chnroute.txt not found, fallback to global mode"
+				log "WARN: $chnfile not found, fallback to global mode"
 			fi
 		fi
 
