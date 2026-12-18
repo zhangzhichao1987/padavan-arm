@@ -320,6 +320,20 @@ void restart_vnt(void){
 }
 #endif
 
+#if defined(APP_SOCAT)
+void stop_socat(void){
+	eval("/usr/bin/socat.sh","stop");
+}
+
+void start_socat(void){
+	eval("/usr/bin/socat.sh","start");
+}
+
+void restart_socat(void){
+	eval("/usr/bin/socat.sh","restart");
+}
+#endif
+
 #if defined(APP_SHADOWSOCKS)
 void stop_ss(void){
 	eval("/usr/bin/shadowsocks.sh","stop");
@@ -607,6 +621,9 @@ start_services_once(int is_ap_mode)
 #if defined(APP_VNT)
 	start_vnt();
 #endif
+#if defined(APP_SOCAT)
+	start_socat();
+#endif
 	return 0;
 }
 
@@ -641,6 +658,9 @@ stop_services(int stopall)
 #endif
 #if defined(APP_VNT)
 	stop_vnt();
+#endif
+#if defined(APP_SOCAT)
+	stop_socat();
 #endif
 	stop_networkmap();
 	stop_lltd();
