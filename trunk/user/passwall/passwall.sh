@@ -118,13 +118,14 @@ EOF
 }
 
 # ---------- 生成 trojan 配置 ----------
+# 透明代理需 run_type=nat：trojan 监听 local_port，配合 iptables REDIRECT
 gen_trojan_json() {
-	# $1=path $2=server $3=port $4=password
+	# $1=path $2=server $3=port $4=password $5=local_port
 	cat > "$1" <<EOF
 {
-    "run_type": "local",
+    "run_type": "nat",
     "local_addr": "0.0.0.0",
-    "local_port": 1080,
+    "local_port": $5,
     "remote_addr": "$2",
     "remote_port": $3,
     "password": ["$4"],
@@ -199,7 +200,7 @@ start_pw() {
 		fi
 		;;
 	trojan)
-		gen_trojan_json /tmp/pw-trojan.json "$nserver" "$nport" "$npass"
+		gen_trojan_json /tmp/pw-trojan.json "$nserver" "$nport" "$npass" $local_port
 		if [ -x "$TROJAN_BIN" ]; then
 			$TROJAN_BIN -c /tmp/pw-trojan.json >> $PW_LOG 2>&1 &
 			started=1
