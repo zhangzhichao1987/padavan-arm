@@ -77,6 +77,7 @@ configure_ssr:
 		--with-crypto-library=mbedtls \
 		--host=$(HOST_TARGET) \
 		--build=$(HOST_BUILD) ; \
+	sed -i 's/-Werror//g' src/Makefile Makefile ; \
 	)
 
 configure_ss:
