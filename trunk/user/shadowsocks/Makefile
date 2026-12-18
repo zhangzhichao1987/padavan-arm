@@ -66,6 +66,7 @@ config_ssr:
 
 configure_ssr:
 	( cd $(SRC_SSR_NAME) ; \
+	CFLAGS="$(CFLAGS) -Wno-error=format-overflow -Wno-error=format-truncation -Wno-error=stringop-truncation" \
 	ac_cv_prog_PCRE_CONFIG="$(STAGEDIR)/bin/pcre-config" \
 	./configure \
 		--prefix=/usr \
@@ -80,6 +81,7 @@ configure_ssr:
 
 configure_ss:
 	( cd $(SRC_SS_NAME) ; \
+	CFLAGS="$(CFLAGS) -Wno-error=format-overflow -Wno-error=format-truncation -Wno-error=stringop-truncation" \
 	ac_cv_prog_PCRE_CONFIG="$(STAGEDIR)/bin/pcre-config" \
 	./configure \
 		--prefix=/usr \
