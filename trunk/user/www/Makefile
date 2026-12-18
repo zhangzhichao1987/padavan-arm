@@ -203,6 +203,19 @@ ifneq ($(CONFIG_FIRMWARE_INCLUDE_SOCAT),y)
 	rm -f $(INSTALLDIR)/www/SOCAT.asp
 	rm -f $(INSTALLDIR)/www/SOCAT_action.asp
 	rm -f $(INSTALLDIR)/www/SOCAT_log.asp
+	rm -f $(INSTALLDIR)/www/SOCAT_log_raw.asp
+endif
+ifneq ($(CONFIG_FIRMWARE_INCLUDE_PASSWALL),y)
+	rm -f $(INSTALLDIR)/www/PASSWALL.asp
+	rm -f $(INSTALLDIR)/www/PASSWALL_action.asp
+	rm -f $(INSTALLDIR)/www/PASSWALL_log.asp
+	rm -f $(INSTALLDIR)/www/PASSWALL_log_raw.asp
+endif
+ifneq ($(CONFIG_FIRMWARE_INCLUDE_ALIDDNS),y)
+	rm -f $(INSTALLDIR)/www/ALIDDNS.asp
+	rm -f $(INSTALLDIR)/www/ALIDDNS_action.asp
+	rm -f $(INSTALLDIR)/www/ALIDDNS_log.asp
+	rm -f $(INSTALLDIR)/www/ALIDDNS_log_raw.asp
 endif
 
 clean:
