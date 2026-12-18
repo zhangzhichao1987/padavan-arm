@@ -2248,6 +2248,16 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 #else
 	int found_app_socat = 0;
 #endif
+#if defined(APP_PASSWALL)
+	int found_app_passwall = 1;
+#else
+	int found_app_passwall = 0;
+#endif
+#if defined(APP_ALIDDNS)
+	int found_app_aliddns = 1;
+#else
+	int found_app_aliddns = 0;
+#endif
 #if defined(APP_DNSFORWARDER)
 	int found_app_dnsforwarder = 1;
 #else
@@ -2428,7 +2438,9 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 		"function found_app_xupnpd() { return %d;}\n"
 		"function found_app_mentohust() { return %d;}\n"
 		"function found_app_vnt() { return %d;}\n"
-		"function found_app_socat() { return %d;}\n",
+		"function found_app_socat() { return %d;}\n"
+		"function found_app_passwall() { return %d;}\n"
+		"function found_app_aliddns() { return %d;}\n",
 		found_utl_hdparm,
 		found_app_ovpn,
 		found_app_dlna,
@@ -2451,7 +2463,9 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 		found_app_xupnpd,
 		found_app_mentohust,
 		found_app_vnt,
-		found_app_socat
+		found_app_socat,
+		found_app_passwall,
+		found_app_aliddns
 	);
 
 	websWrite(wp,
@@ -4281,6 +4295,228 @@ static int socat_log_hook(int eid, webs_t wp, int argc, char **argv)
 }
 #endif
 
+#if defined(APP_PASSWALL)
+#define PW_CONF_DIR		"/etc/storage/passwall"
+#define PW_CONF_FILE		"/etc/storage/passwall/passwall.conf"
+#define PW_NODES_FILE		"/etc/storage/passwall/nodes.txt"
+#define PW_LOG_FILE		"/tmp/passwall.log"
+#define PW_SCRIPT		"/usr/bin/passwall.sh"
+
+static void passwall_write_default(void)
+{
+	FILE *f;
+
+	eval("/bin/sh", "-c", "mkdir -p " PW_CONF_DIR);
+
+	f = fopen(PW_CONF_FILE, "w");
+	if (f) {
+		fprintf(f,
+			"# PassWall 主配置\n"
+			"# enable  : 1=启用 0=停用\n"
+			"# node_id : 当前节点序号（对应 nodes.txt 中非注释非空行序号）\n"
+			"# mode    : global=全局代理  chnroute=绕过大陆  gfwlist=GFW列表\n"
+			"enable=0\n"
+			"node_id=1\n"
+			"mode=chnroute\n");
+		fclose(f);
+	}
+
+	f = fopen(PW_NODES_FILE, "w");
+	if (f) {
+		fprintf(f,
+			"# PassWall 节点列表\n"
+			"# 每行一条，字段用 | 分隔：\n"
+			"#   类型|名称|服务器|端口|密码|加密方法|协议|混淆|备注\n"
+			"#\n"
+			"# ss 示例:\n"
+			"#ss|HK01|1.2.3.4|8388|yourpassword|aes-256-gcm|origin|plain|香港节点1\n"
+			"#\n"
+			"# ssr 示例:\n"
+			"#ssr|JP01|5.6.7.8|8388|yourpassword|aes-256-cfb|auth_aes128_md5|plain|日本节点1\n"
+			"#\n"
+			"# trojan 示例:\n"
+			"#trojan|SG01|9.9.9.9|443|yourpassword|||新加坡节点1\n");
+		fclose(f);
+	}
+}
+
+static int passwall_config_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	eval("/bin/sh", "-c", "mkdir -p " PW_CONF_DIR);
+	{
+		FILE *f = fopen(PW_CONF_FILE, "r");
+		if (f)
+			fclose(f);
+		else
+			passwall_write_default();
+	}
+	webs_dump_file_escaped(wp, PW_CONF_FILE, 0);
+	return 0;
+}
+
+static int passwall_nodes_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	eval("/bin/sh", "-c", "mkdir -p " PW_CONF_DIR);
+	{
+		FILE *f = fopen(PW_NODES_FILE, "r");
+		if (f)
+			fclose(f);
+		else
+			passwall_write_default();
+	}
+	webs_dump_file_escaped(wp, PW_NODES_FILE, 0);
+	return 0;
+}
+
+static int passwall_action_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	char *act = websGetVar(wp, "connect_action", "");
+	char *cfg = websGetVar(wp, "pw_conf", "");
+	char *nodes = websGetVar(wp, "pw_nodes", "");
+
+	eval("/bin/sh", "-c", "mkdir -p " PW_CONF_DIR);
+
+	if ((!strcmp(act, "Save") || !strcmp(act, "SaveApply"))) {
+		if (cfg && *cfg) {
+			FILE *f = fopen(PW_CONF_FILE, "w");
+			if (f) {
+				fprintf(f, "%s", cfg);
+				fclose(f);
+			}
+		}
+		if (nodes && *nodes) {
+			FILE *f = fopen(PW_NODES_FILE, "w");
+			if (f) {
+				fprintf(f, "%s", nodes);
+				fclose(f);
+			}
+		}
+	}
+
+	if (!strcmp(act, "SaveApply") || !strcmp(act, "Start") || !strcmp(act, "Restart"))
+		eval("/bin/sh", "-c", PW_SCRIPT " restart >/dev/null 2>&1 &");
+	else if (!strcmp(act, "Stop"))
+		eval("/bin/sh", "-c", PW_SCRIPT " stop >/dev/null 2>&1 &");
+
+	websWrite(wp, "<script>restart_needed_time(%d);</script>\n", 2);
+	return 0;
+}
+
+static int passwall_status_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	int running = pids("ss-orig-redir") || pids("ssr-redir") || pids("trojan");
+	websWrite(wp, "function passwall_status() { return %d;}\n", running);
+	return 0;
+}
+
+static int passwall_log_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	webs_dump_file_escaped(wp, PW_LOG_FILE, 1);
+	return 0;
+}
+#endif
+
+#if defined(APP_ALIDDNS)
+#define ALI_CONF_DIR		"/etc/storage/aliddns"
+#define ALI_CONF_FILE		"/etc/storage/aliddns/aliddns.conf"
+#define ALI_LOG_FILE		"/tmp/aliddns.log"
+#define ALI_SCRIPT		"/usr/bin/aliddns.sh"
+
+static void aliddns_write_default(void)
+{
+	FILE *f;
+
+	eval("/bin/sh", "-c", "mkdir -p " ALI_CONF_DIR);
+
+	f = fopen(ALI_CONF_FILE, "w");
+	if (f) {
+		fprintf(f,
+			"# ============================================================\n"
+			"# 阿里云 DDNS 配置\n"
+			"# ============================================================\n"
+			"# 是否启用: 1=启用 0=禁用\n"
+			"enable=0\n"
+			"# AccessKey ID\n"
+			"access_key_id=\n"
+			"# AccessKey Secret\n"
+			"access_key_secret=\n"
+			"# 根域名（如 example.com）\n"
+			"domain=\n"
+			"# 子域名记录（www 或 @ 表示根）\n"
+			"sub_domain=www\n"
+			"# 记录类型: A / AAAA\n"
+			"record_type=A\n"
+			"# 自动探测公网 IP: 1=自动 0=用 fixed_ip\n"
+			"auto_ip=1\n"
+			"# auto_ip=0 时的固定 IP\n"
+			"fixed_ip=\n");
+		fclose(f);
+	}
+}
+
+static int aliddns_config_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	eval("/bin/sh", "-c", "mkdir -p " ALI_CONF_DIR);
+	{
+		FILE *f = fopen(ALI_CONF_FILE, "r");
+		if (f)
+			fclose(f);
+		else
+			aliddns_write_default();
+	}
+	webs_dump_file_escaped(wp, ALI_CONF_FILE, 0);
+	return 0;
+}
+
+static int aliddns_action_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	char *act = websGetVar(wp, "connect_action", "");
+	char *cfg = websGetVar(wp, "ali_conf", "");
+
+	eval("/bin/sh", "-c", "mkdir -p " ALI_CONF_DIR);
+
+	if ((!strcmp(act, "Save") || !strcmp(act, "SaveApply") || !strcmp(act, "Update")) && cfg && *cfg) {
+		FILE *f = fopen(ALI_CONF_FILE, "w");
+		if (f) {
+			fprintf(f, "%s", cfg);
+			fclose(f);
+		}
+	}
+
+	if (!strcmp(act, "SaveApply") || !strcmp(act, "Update"))
+		eval("/bin/sh", "-c", ALI_SCRIPT " force >/dev/null 2>&1 &");
+
+	websWrite(wp, "<script>restart_needed_time(%d);</script>\n", 2);
+	return 0;
+}
+
+static int aliddns_status_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	FILE *f;
+	char buf[512];
+	int enabled = 0;
+
+	f = fopen(ALI_CONF_FILE, "r");
+	if (f) {
+		while (fgets(buf, sizeof(buf), f)) {
+			if (!strncmp(buf, "enable=1", 8)) {
+				enabled = 1;
+				break;
+			}
+		}
+		fclose(f);
+	}
+	websWrite(wp, "function aliddns_status() { return %d;}\n", enabled);
+	return 0;
+}
+
+static int aliddns_log_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	webs_dump_file_escaped(wp, ALI_LOG_FILE, 1);
+	return 0;
+}
+#endif
+
 struct ej_handler ej_handlers[] =
 {
 	{ "nvram_get_x", ej_nvram_get_x},
@@ -4385,6 +4621,19 @@ struct ej_handler ej_handlers[] =
 	{ "socat_action", socat_action_hook},
 	{ "socat_status", socat_status_hook},
 	{ "socat_log", socat_log_hook},
+#endif
+#if defined(APP_PASSWALL)
+	{ "passwall_config", passwall_config_hook},
+	{ "passwall_nodes", passwall_nodes_hook},
+	{ "passwall_action", passwall_action_hook},
+	{ "passwall_status", passwall_status_hook},
+	{ "passwall_log", passwall_log_hook},
+#endif
+#if defined(APP_ALIDDNS)
+	{ "aliddns_config", aliddns_config_hook},
+	{ "aliddns_action", aliddns_action_hook},
+	{ "aliddns_status", aliddns_status_hook},
+	{ "aliddns_log", aliddns_log_hook},
 #endif
 	{ "openssl_util_hook", openssl_util_hook},
 	{ "openvpn_srv_cert_hook", openvpn_srv_cert_hook},
