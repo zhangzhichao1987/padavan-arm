@@ -40,3 +40,4 @@ clean:
 
 romfs:
 	$(ROMFSINST) -p +x $(THISDIR)/$(SRC_NAME)/socat /usr/bin/socat
+	$(ROMFSINST) -p +x $(THISDIR)/socat.sh /usr/bin/socat.sh
