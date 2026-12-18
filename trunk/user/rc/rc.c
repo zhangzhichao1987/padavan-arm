@@ -1185,6 +1185,12 @@ handle_notifications(void)
 			restart_vnt();
 		}
 #endif
+#if defined(APP_SOCAT)
+		else if (strcmp(entry->d_name, RCN_RESTART_SOCAT) == 0)
+		{
+			restart_socat();
+		}
+#endif
 #if defined(APP_DNSFORWARDER)
 		else if (strcmp(entry->d_name, RCN_RESTART_DNSFORWARDER) == 0)
 		{
