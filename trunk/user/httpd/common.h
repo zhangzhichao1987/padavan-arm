@@ -92,6 +92,7 @@ typedef u_int8_t u8;
 #define EVM_RESTART_SS_TUNNEL		(1ULL << 49)
 #define EVM_RESTART_MENTOHUST		(1ULL << 50)
 #define EVM_RESTART_VNTCLI		(1ULL << 59)
+#define EVM_RESTART_SOCAT		(1ULL << 60)
 
 #define EVM_RESTART_REBOOT		(1ULL << 62)
 
@@ -152,6 +153,7 @@ typedef u_int8_t u8;
 #define EVT_RESTART_DNSFORWARDER	1
 #define EVT_RESTART_MENTOHUST		2
 #define EVT_RESTART_VNTCLI		2
+#define EVT_RESTART_SOCAT		2
 #define EVT_RESTART_REBOOT		40
 
 struct variable
