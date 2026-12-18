@@ -2243,6 +2243,11 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 #else
 	int found_app_vnt = 0;
 #endif
+#if defined(APP_SOCAT)
+	int found_app_socat = 1;
+#else
+	int found_app_socat = 0;
+#endif
 #if defined(APP_DNSFORWARDER)
 	int found_app_dnsforwarder = 1;
 #else
@@ -2422,7 +2427,8 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 		"function found_app_shadowsocks() { return %d;}\n"
 		"function found_app_xupnpd() { return %d;}\n"
 		"function found_app_mentohust() { return %d;}\n"
-		"function found_app_vnt() { return %d;}\n",
+		"function found_app_vnt() { return %d;}\n"
+		"function found_app_socat() { return %d;}\n",
 		found_utl_hdparm,
 		found_app_ovpn,
 		found_app_dlna,
@@ -2444,7 +2450,8 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 		found_app_shadowsocks,
 		found_app_xupnpd,
 		found_app_mentohust,
-		found_app_vnt
+		found_app_vnt,
+		found_app_socat
 	);
 
 	websWrite(wp,
@@ -4186,6 +4193,94 @@ static int vnt_info_hook(int eid, webs_t wp, int argc, char **argv)
 }
 #endif
 
+#if defined(APP_SOCAT)
+#define SOCAT_CONF_DIR	"/etc/storage/socat"
+#define SOCAT_CONF_FILE	"/etc/storage/socat/socat.conf"
+#define SOCAT_LOG_FILE	"/tmp/socat.log"
+#define SOCAT_SCRIPT	"/usr/bin/socat.sh"
+
+static void socat_write_default_config(void)
+{
+	FILE *f;
+
+	eval("/bin/sh", "-c", "mkdir -p " SOCAT_CONF_DIR);
+
+	f = fopen(SOCAT_CONF_FILE, "w");
+	if (!f)
+		return;
+
+	fprintf(f,
+		"# ============================================================\n"
+		"# socat 转发规则配置\n"
+		"# 一行一条规则，字段用空格分隔：\n"
+		"#   启用 协议 本地端口 目标地址 目标端口 说明\n"
+		"#\n"
+		"#   启用     : 1=启用  0=禁用\n"
+		"#   协议     : tcp | udp\n"
+		"#   本地端口 : 路由器监听的端口\n"
+		"#   目标地址 : 要转发到的 IP 或域名\n"
+		"#   目标端口 : 目标端口\n"
+		"#   说明     : 任意备注（不能带空格，用下划线代替）\n"
+		"#\n"
+		"# 示例：把路由器的 8080 端口转发到 192.168.1.100 的 80\n"
+		"#   1 tcp 8080 192.168.1.100 80 web_server\n"
+		"# ============================================================\n"
+		"\n"
+		"# 1 tcp 8080 192.168.1.100 80 web_server\n");
+	fclose(f);
+}
+
+static int socat_config_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	eval("/bin/sh", "-c", "mkdir -p " SOCAT_CONF_DIR);
+	{
+		FILE *f = fopen(SOCAT_CONF_FILE, "r");
+		if (f)
+			fclose(f);
+		else
+			socat_write_default_config();
+	}
+	webs_dump_file_escaped(wp, SOCAT_CONF_FILE, 0);
+	return 0;
+}
+
+static int socat_action_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	char *act = websGetVar(wp, "connect_action", "");
+	char *cfg = websGetVar(wp, "config_text", "");
+
+	eval("/bin/sh", "-c", "mkdir -p " SOCAT_CONF_DIR);
+
+	if ((!strcmp(act, "Save") || !strcmp(act, "SaveApply")) && cfg && *cfg) {
+		FILE *f = fopen(SOCAT_CONF_FILE, "w");
+		if (f) {
+			fprintf(f, "%s", cfg);
+			fclose(f);
+		}
+	}
+
+	if (!strcmp(act, "SaveApply") || !strcmp(act, "Start") || !strcmp(act, "Restart"))
+		eval("/bin/sh", "-c", SOCAT_SCRIPT " restart >/dev/null 2>&1 &");
+	else if (!strcmp(act, "Stop"))
+		eval("/bin/sh", "-c", SOCAT_SCRIPT " stop >/dev/null 2>&1 &");
+
+	websWrite(wp, "<script>restart_needed_time(%d);</script>\n", 2);
+	return 0;
+}
+
+static int socat_status_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	websWrite(wp, "function socat_status() { return %d;}\n", pids("socat"));
+	return 0;
+}
+
+static int socat_log_hook(int eid, webs_t wp, int argc, char **argv)
+{
+	webs_dump_file_escaped(wp, SOCAT_LOG_FILE, 1);
+	return 0;
+}
+#endif
+
 struct ej_handler ej_handlers[] =
 {
 	{ "nvram_get_x", ej_nvram_get_x},
@@ -4284,6 +4379,12 @@ struct ej_handler ej_handlers[] =
 	{ "vntcli_status", vntcli_status_hook},
 	{ "vnt_log", vnt_log_hook},
 	{ "vnt_info", vnt_info_hook},
+#endif
+#if defined(APP_SOCAT)
+	{ "socat_config", socat_config_hook},
+	{ "socat_action", socat_action_hook},
+	{ "socat_status", socat_status_hook},
+	{ "socat_log", socat_log_hook},
 #endif
 	{ "openssl_util_hook", openssl_util_hook},
 	{ "openvpn_srv_cert_hook", openvpn_srv_cert_hook},
