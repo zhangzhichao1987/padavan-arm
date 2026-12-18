@@ -64,6 +64,7 @@
 #define RCN_RESTART_TTYD		"restart_ttyd"
 #define RCN_RESTART_VLMCSD		"restart_vlmcsd"
 #define RCN_RESTART_VNTCLI		"restart_vntcli"
+#define RCN_RESTART_SOCAT		"restart_socat"
 #define RCN_RESTART_SHADOWSOCKS	"restart_shadowsocks"
 #define RCN_RESTART_CHNROUTE_UPD	"restart_chnroute_upd"
 #define RCN_RESTART_DNSFORWARDER	"restart_dns_forwarder"
