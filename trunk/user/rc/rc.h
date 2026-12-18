@@ -550,6 +550,12 @@ void stop_socat(void);
 void start_socat(void);
 void restart_socat(void);
 #endif
+
+#if defined(APP_PASSWALL)
+void stop_passwall(void);
+void start_passwall(void);
+void restart_passwall(void);
+#endif
 #if defined(APP_DNSFORWARDER)
 void stop_dnsforwarder(void);
 void start_dnsforwarder(void);
