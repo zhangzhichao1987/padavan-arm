@@ -706,6 +706,10 @@ init_crontab(void)
 	ret |= system("/sbin/check_crontab.sh 0 8 a/10 a a update_chnroute.sh");
 	ret |= system("/sbin/check_crontab.sh 0 7 a/10 a a update_gfwlist.sh");
 #endif
+#if defined (APP_ALIDDNS)
+	/* 阿里云 DDNS：每 5 分钟检查一次 IP 变化 */
+	ret |= system("/sbin/check_crontab.sh a/5 a a a a aliddns.sh update");
+#endif
 	return ret;
 }
 
@@ -1189,6 +1193,12 @@ handle_notifications(void)
 		else if (strcmp(entry->d_name, RCN_RESTART_SOCAT) == 0)
 		{
 			restart_socat();
+		}
+#endif
+#if defined(APP_PASSWALL)
+		else if (strcmp(entry->d_name, RCN_RESTART_PASSWALL) == 0)
+		{
+			restart_passwall();
 		}
 #endif
 #if defined(APP_DNSFORWARDER)
