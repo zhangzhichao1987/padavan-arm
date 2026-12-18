@@ -4,7 +4,15 @@
 #
 # 配置: /etc/storage/aliddns/aliddns.conf
 # 日志: /tmp/aliddns.log
-# 依赖: /usr/bin/openssl (HMAC-SHA1)  /usr/bin/curl
+# 依赖: /usr/bin/openssl (HMAC-SHA1)  curl 或 wget
+#
+# 说明：阿里云 RPC 签名流程
+#   1. 收集参数 k=v（value 必须 RFC3986 编码）
+#   2. 按 key 的 ASCII 序排序
+#   3. 拼成 k=v&k=v... 得到 canonicalized query string
+#   4. StringToSign = "GET" + "&" + "%2F" + "&" + 编码(canonicalized)
+#   5. Signature = base64(HMAC-SHA1(StringToSign, AccessKeySecret + "&"))
+#   6. 请求时带上 &Signature=编码(Signature)
 # ============================================================
 
 ALI_DIR=/etc/storage/aliddns
@@ -46,24 +54,37 @@ conf_get() {
 	awk -F= -v k="$1" '$1==k { $1=""; sub(/^=/, ""); print; exit }' $ALI_CONF 2>/dev/null | tr -d '\r'
 }
 
-# ---------- URL 编码（阿里云要求 RFC 3986，空格=%20，*=%2A，~ 保留） ----------
+# ---------- RFC3986 编码（阿里云要求） ----------
 uri_encode() {
-	printf '%s' "$1" | sed -e 's/%/%25/g' \
-		-e 's/ /%20/g' -e 's/+/%2B/g' -e 's/\*/%2A/g' \
-		-e 's/,/%2C/g' -e 's/:/%3A/g' -e 's/;/%3B/g' \
-		-e 's/@/%40/g' -e 's/&/%26/g' -e 's/=/%3D/g' \
-		-e 's/\$/%24/g' -e 's/?/%3F/g' -e 's/#/%23/g' \
-		-e 's/(/%28/g' -e 's/)/%29/g' -e "s/'/%27/g" \
-		-e 's/!/%21/g' -e 's/\[/%5B/g' -e 's/\]/%5D/g'
+	printf '%s' "$1" | sed \
+		-e 's/%/%25/g' \
+		-e 's/ /%20/g' \
+		-e 's/+/%2B/g' \
+		-e 's/\*/%2A/g' \
+		-e 's/,/%2C/g' \
+		-e 's/:/%3A/g' \
+		-e 's/;/%3B/g' \
+		-e 's/@/%40/g' \
+		-e 's/&/%26/g' \
+		-e 's/=/%3D/g' \
+		-e 's/\$/%24/g' \
+		-e 's/?/%3F/g' \
+		-e 's/#/%23/g' \
+		-e 's/(/%28/g' \
+		-e 's/)/%29/g' \
+		-e "s/'/%27/g" \
+		-e 's/!/%21/g' \
+		-e 's/\[/%5B/g' \
+		-e 's/\]/%5D/g'
 }
 
-# ---------- HMAC-SHA1 (base64) ----------
-hmac_sha1() {
-	if [ -x /usr/bin/openssl ]; then
-		printf '%s' "$1" | /usr/bin/openssl dgst -sha1 -hmac "$2" -binary | /usr/bin/openssl base64 -A
-	else
+# ---------- HMAC-SHA1 → base64 ----------
+hmac_sha1_b64() {
+	if [ ! -x /usr/bin/openssl ]; then
 		echo ""
+		return
 	fi
+	printf '%s' "$1" | /usr/bin/openssl dgst -sha1 -hmac "$2" -binary | /usr/bin/openssl base64 -A
 }
 
 # ---------- 公网 IP ----------
@@ -79,45 +100,58 @@ get_public_ip() {
 	echo "$ip"
 }
 
-# ---------- 阿里云 API 请求 ----------
-# $1 = Action, $2 = 附加参数串（形如 "K=V&K2=V2"，值需已 uri_encode）
+http_get() {
+	# $1 = full url
+	if [ -x /usr/bin/curl ]; then
+		curl -s --connect-timeout 8 --max-time 25 "$1"
+	elif which wget >/dev/null 2>&1; then
+		wget -q -O - --timeout=25 "$1" 2>/dev/null
+	fi
+}
+
+# ---------- 阿里云 API 调用 ----------
+# $1 = Action, $2 = 附加参数串 "K=V&K2=V2"（V 必须已编码）
 ali_request() {
 	local action="$1"
 	local extra="$2"
 
-	local akid aksec
+	local akid aksec ip_ts nonce
 	akid=$(conf_get access_key_id)
 	aksec=$(conf_get access_key_secret)
-
-	local ts nonce
-	ts=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+	ip_ts=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
 	nonce="$(date +%s)$$"
 
-	# 公共参数
-	local params="AccessKeyId=${akid}&Action=${action}&Format=JSON&SignatureMethod=HMAC-SHA1&SignatureNonce=${nonce}&SignatureVersion=1.0&Timestamp=$(uri_encode "$ts")&Version=2015-01-09"
+	# 公共参数（value 中的特殊字符先编码）
+	local params
+	params="AccessKeyId=$(uri_encode "$akid")"
+	params="$params&Action=$(uri_encode "$action")"
+	params="$params&Format=JSON"
+	params="$params&SignatureMethod=HMAC-SHA1"
+	params="$params&SignatureNonce=$(uri_encode "$nonce")"
+	params="$params&SignatureVersion=1.0"
+	params="$params&Timestamp=$(uri_encode "$ip_ts")"
+	params="$params&Version=2015-01-09"
 	if [ -n "$extra" ]; then
-		params="${params}&${extra}"
+		params="$params&$extra"
 	fi
 
-	# 按参数名排序后拼接规范串
+	# 按 key 排序（key 都是纯 ASCII 字母，直接用 sort；value 已编码不会含 & ）
 	local canonical
-	canonical=$(printf '%s' "$params" | tr '&' '\n' | sort -t= -k1,1 | while IFS= read -r kv; do
-		k="${kv%%=*}"
-		v="${kv#*=}"
-		# 值已在传入时编码，这里保证 key 也编码
-		printf '%s=%s\n' "$(uri_encode "$k")" "$v"
-	done | paste -sd'&' -)
+	canonical=$(printf '%s' "$params" | tr '&' '\n' | LC_ALL=C sort | tr '\n' '&')
+	canonical=${canonical%&}
 
-	local string_to_sign="GET&%2F&$(uri_encode "$canonical")"
-	local sig
-	sig=$(hmac_sha1 "$string_to_sign" "${aksec}&")
+	# 待签名串
+	local string_to_sign sig
+	string_to_sign="GET&%2F&$(uri_encode "$canonical")"
+	sig=$(hmac_sha1_b64 "$string_to_sign" "${aksec}&")
 
-	local final="${canonical}&Signature=$(uri_encode "$sig")"
-	if [ -x /usr/bin/curl ]; then
-		curl -s --connect-timeout 8 --max-time 20 "https://alidns.aliyuncs.com/?${final}"
-	else
-		echo ""
+	if [ -z "$sig" ]; then
+		log "ERROR: openssl missing, cannot sign"
+		return 1
 	fi
+
+	local url="https://alidns.aliyuncs.com/?${canonical}&Signature=$(uri_encode "$sig")"
+	http_get "$url"
 }
 
 # ---------- 主流程 ----------
@@ -138,11 +172,11 @@ update_ddns() {
 	[ -z "$rtype" ] && rtype="A"
 
 	if [ -z "$akid" ] || [ -z "$aksec" ] || [ -z "$domain" ]; then
-		log "ERROR: access_key_id/access_key_secret/domain not set"
+		log "ERROR: access_key_id / access_key_secret / domain 未填写"
 		return 1
 	fi
 
-	local ip
+	local ip autoip
 	autoip=$(conf_get auto_ip)
 	if [ "$autoip" = "1" ]; then
 		ip=$(get_public_ip)
@@ -150,17 +184,18 @@ update_ddns() {
 		ip=$(conf_get fixed_ip)
 	fi
 	if [ -z "$ip" ]; then
-		log "ERROR: cannot get IP"
+		log "ERROR: 无法获取 IP"
 		return 1
 	fi
 	echo "[$(date '+%F %T')] IP=$ip ${subdomain}.${domain} $rtype" > /tmp/aliddns_last
-	log "current IP: $ip, domain: ${subdomain}.${domain} ($rtype)"
+	log "当前 IP=$ip, 目标记录=${subdomain}.${domain} ($rtype)"
 
-	# 1. 查询记录
+	# 1. 查询已有记录
 	local resp
-	resp=$(ali_request "DescribeDomainRecords" "DomainName=$(uri_encode "$domain")&RRKeyWord=$(uri_encode "$subdomain")&Type=$(uri_encode "$rtype")")
+	resp=$(ali_request "DescribeDomainRecords" \
+		"DomainName=$(uri_encode "$domain")&RRKeyWord=$(uri_encode "$subdomain")&Type=$(uri_encode "$rtype")")
 	if [ -z "$resp" ]; then
-		log "ERROR: DescribeDomainRecords empty response"
+		log "ERROR: DescribeDomainRecords 无响应"
 		return 1
 	fi
 
@@ -169,51 +204,41 @@ update_ddns() {
 	rval=$(printf '%s' "$resp" | grep -o '"Value":"[^"]*"' | head -1 | sed 's/.*"Value":"\([^"]*\)"/\1/')
 
 	if [ -z "$rid" ]; then
-		log "no existing record found: $(echo "$resp" | head -c 300)"
+		log "未找到记录: $(printf '%s' "$resp" | head -c 300)"
 		return 1
 	fi
 
-	log "found record: id=$rid current=$rval"
+	log "找到记录 RecordId=$rid 当前值=$rval"
 
 	if [ "$rval" = "$ip" ]; then
-		log "IP unchanged, skip update"
+		log "IP 未变化，无需更新"
 		return 0
 	fi
 
 	# 2. 更新记录
 	local resp2
-	resp2=$(ali_request "UpdateDomainRecord" "RecordId=$(uri_encode "$rid")&RR=$(uri_encode "$subdomain")&Type=$(uri_encode "$rtype")&Value=$(uri_encode "$ip")")
+	resp2=$(ali_request "UpdateDomainRecord" \
+		"RecordId=$(uri_encode "$rid")&RR=$(uri_encode "$subdomain")&Type=$(uri_encode "$rtype")&Value=$(uri_encode "$ip")")
 	if [ -z "$resp2" ]; then
-		log "ERROR: UpdateDomainRecord empty response"
+		log "ERROR: UpdateDomainRecord 无响应"
 		return 1
 	fi
 	if printf '%s' "$resp2" | grep -q '"Code"'; then
-		log "ERROR update: $(echo "$resp2" | head -c 300)"
+		log "ERROR 更新失败: $(printf '%s' "$resp2" | head -c 300)"
 		return 1
 	fi
-	log "update OK -> $ip"
+	log "更新成功 -> $ip"
 }
 
 case "$1" in
-update)
-	update_ddns
-	;;
-force)
-	rm -f /tmp/aliddns_last
-	update_ddns
-	;;
+update)  update_ddns ;;
+force)   rm -f /tmp/aliddns_last; update_ddns ;;
 status)
-	enable=$(conf_get enable)
-	domain=$(conf_get domain)
-	sub=$(conf_get sub_domain)
-	rtype=$(conf_get record_type)
-	echo "enable=${enable:-0}"
-	echo "domain=${sub}.${domain}"
-	echo "type=${rtype:-A}"
+	echo "enable=$(conf_get enable)"
+	echo "domain=$(conf_get sub_domain).$(conf_get domain)"
+	echo "type=$(conf_get record_type)"
 	;;
-log)
-	tail -n 200 $ALI_LOG 2>/dev/null || echo "(no log yet)"
-	;;
+log)  tail -n 200 $ALI_LOG 2>/dev/null || echo "(无日志)" ;;
 *)
 	echo "usage: $0 {update|force|status|log}"
 	exit 1
