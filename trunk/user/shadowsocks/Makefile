@@ -77,7 +77,7 @@ configure_ssr:
 		--with-crypto-library=mbedtls \
 		--host=$(HOST_TARGET) \
 		--build=$(HOST_BUILD) ; \
-	sed -i 's/-Werror//g' src/Makefile Makefile ; \
+	sed -i 's/-Werror//g' src/Makefile src/Makefile.in ; \
 	)
 
 configure_ss:
@@ -91,6 +91,7 @@ configure_ss:
 		--disable-assert \
 		--host=$(HOST_TARGET) \
 		--build=$(HOST_BUILD) ; \
+	sed -i 's/-Werror//g' src/Makefile src/Makefile.in ; \
 	)
 
 clean: clean_ssr clean_ss
