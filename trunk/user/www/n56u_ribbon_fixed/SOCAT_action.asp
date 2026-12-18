@@ -1,0 +1,2 @@
+<!DOCTYPE html>
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta http-equiv="refresh" content="2;url=SOCAT.asp"><title>处理中</title></head><body><% socat_action(); %><p>正在处理，请稍候...</p></body></html>
