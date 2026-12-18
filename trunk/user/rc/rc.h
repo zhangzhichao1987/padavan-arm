@@ -544,6 +544,12 @@ void start_vlmcsd(void);
 void restart_vlmcsd(void);
 void restart_vnt(void);
 #endif
+
+#if defined(APP_SOCAT)
+void stop_socat(void);
+void start_socat(void);
+void restart_socat(void);
+#endif
 #if defined(APP_DNSFORWARDER)
 void stop_dnsforwarder(void);
 void start_dnsforwarder(void);
