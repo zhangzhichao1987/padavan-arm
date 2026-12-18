@@ -38,6 +38,19 @@
 #define IFNAME_BR			"br0"
 
 #define IFNAME_MAC			"eth0"
+
+#if defined (BOARD_DSA_SWITCH)
+/*
+ * MT7981 + MT7531 DSA layout (360T7 / RAX3000M):
+ * the SoC exposes a single GMAC (eth0) which is the DSA conduit, and the
+ * switch user ports appear directly as lan1/lan2/lan3/wan. There is no
+ * eth1, so the WAN device name must come from the DTS port label.
+ * Boards using this layout must pass -DBOARD_DSA_SWITCH in board.mk.
+ */
+#define IFNAME_MAC2			"wan"
+#define IFNAME_LAN			IFNAME_MAC
+#define IFNAME_WAN			IFNAME_MAC2
+#else
 #define IFNAME_MAC2			"eth1"
 
 #if defined (USE_SINGLE_MAC)
@@ -46,6 +59,7 @@
 #else
 #define IFNAME_LAN			IFNAME_MAC
 #define IFNAME_WAN			IFNAME_MAC2
+#endif
 #endif
 
 //#if defined(BOARD_RAX3000M)||defined(MT7981)
