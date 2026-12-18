@@ -334,6 +334,20 @@ void restart_socat(void){
 }
 #endif
 
+#if defined(APP_PASSWALL)
+void stop_passwall(void){
+	eval("/usr/bin/passwall.sh","stop");
+}
+
+void start_passwall(void){
+	eval("/usr/bin/passwall.sh","start");
+}
+
+void restart_passwall(void){
+	eval("/usr/bin/passwall.sh","restart");
+}
+#endif
+
 #if defined(APP_SHADOWSOCKS)
 void stop_ss(void){
 	eval("/usr/bin/shadowsocks.sh","stop");
@@ -624,6 +638,9 @@ start_services_once(int is_ap_mode)
 #if defined(APP_SOCAT)
 	start_socat();
 #endif
+#if defined(APP_PASSWALL)
+	start_passwall();
+#endif
 	return 0;
 }
 
@@ -661,6 +678,9 @@ stop_services(int stopall)
 #endif
 #if defined(APP_SOCAT)
 	stop_socat();
+#endif
+#if defined(APP_PASSWALL)
+	stop_passwall();
 #endif
 	stop_networkmap();
 	stop_lltd();
