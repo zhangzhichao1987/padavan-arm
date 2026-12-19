@@ -66,6 +66,8 @@ config_ssr:
 
 configure_ssr:
 	( cd $(SRC_SSR_NAME) ; \
+	sed -i 's/^const protocol_t \*const http_protocol;/extern const protocol_t *const http_protocol;/' src/http.h ; \
+	sed -i 's/^const protocol_t \*const tls_protocol;/extern const protocol_t *const tls_protocol;/' src/tls.h ; \
 	CFLAGS="$(CFLAGS) -Wno-error=format-overflow -Wno-error=format-truncation -Wno-error=stringop-truncation" \
 	ac_cv_prog_PCRE_CONFIG="$(STAGEDIR)/bin/pcre-config" \
 	./configure \
